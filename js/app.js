@@ -264,6 +264,14 @@
 
         if (fly) MAP.flyToLocation(loc.lat, loc.lng, 15);
         if (scan) scanNearbyHospitals();
+
+        SERVICES.logEvent('location_update', {
+            source,
+            emergencyType: state.emergencyType,
+            lat: loc.lat,
+            lng: loc.lng,
+            accuracyM: loc.acc
+        });
     }
 
     function startGPS(preferSavedPin = true) {
@@ -500,6 +508,15 @@
             state.hospitals = hospitals;
             applyHospitalFilters();
 
+            SERVICES.logEvent('hospital_scan', {
+                emergencyType: state.emergencyType,
+                lat: state.userLocation.lat,
+                lng: state.userLocation.lng,
+                accuracyM: state.userLocation.acc,
+                searchRangeKm: state.searchRangeKm,
+                resultCount: hospitals.length
+            });
+
             if (hospitals.length > 0) {
                 updateStatus(`${hospitals.length} Hospitals Found`, 'ok');
                 showToast(`Found ${hospitals.length} nearby hospitals.`, 'success');
@@ -735,6 +752,18 @@
 
             updateStatus('Route Active', 'ok');
             showToast(`Route ready: ${distKm} km (~${etaMin} min)`, 'success');
+
+            SERVICES.logEvent('dispatch_route', {
+                emergencyType: state.emergencyType,
+                lat: state.userLocation.lat,
+                lng: state.userLocation.lng,
+                accuracyM: state.userLocation.acc,
+                searchRangeKm: state.searchRangeKm,
+                hospitalName: hospital.name,
+                hospitalDistanceKm: hospital.distance,
+                routeDistanceKm: parseFloat(distKm),
+                routeEtaMin: etaMin
+            });
         } catch (err) {
             console.error('Routing failed:', err);
             dom.tripStatusDisplay.textContent = 'Route Error';

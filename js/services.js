@@ -630,6 +630,18 @@ window.LIFESAVER_SERVICES = (() => {
         return 'fa-arrow-up';
     }
 
+    async function logEvent(eventType, payload = {}) {
+        try {
+            await fetch('/api/log', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ eventType, ...payload })
+            });
+        } catch {
+            // Non-blocking: ignore if running without backend logger
+        }
+    }
+
     return {
         getDistanceKm,
         formatDistance,
@@ -641,6 +653,7 @@ window.LIFESAVER_SERVICES = (() => {
         reverseGeocode,
         searchLocations,
         formatStepInstruction,
-        getStepIconClass
+        getStepIconClass,
+        logEvent
     };
 })();
