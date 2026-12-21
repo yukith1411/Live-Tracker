@@ -43,4 +43,3 @@ It requires **no vehicle sensors, wiring, or hardware retrofits**. Using a singl
 1. **Install dependencies:**
    ```bash
    pip install fastapi uvicorn pydantic
-   
