@@ -1,2 +1,2 @@
 # Live-Tracker
-Real-time emergency response web app with live GPS tracking, off-route verification, nearby hospital/clinic discovery by treatment capability, OSRM turn-by-turn dispatch routing, and one-tap 108 ambulance support.
+Live-Tracker is a responsive emergency response website built with HTML, CSS, JavaScript, and MapLibre GL JS. It locates the user via live GPS (with search, draggable exact-pin placement, and accuracy smoothing), discovers nearby hospitals and clinics using OpenStreetMap (Overpass with Nominatim fallback), filters facilities by emergency treatment capability (trauma, cardiac, burn, stroke, general), and provides road-following OSRM turn-by-turn directions with live path verification and one-tap 108 ambulance calling.
