@@ -1,25 +1,63 @@
 """
-LIFESAVER — Local Web Server + SQLite Database Logger
+LIFESAVER — Local Web Server + SQLite Database Logger + Triage Routing
 
 Serves the static website on http://127.0.0.1:8080 and stores:
 1. request_logs      — every HTTP request, client IP, method, path, user-agent, timestamp
-2. emergency_events  — user location, emergency type, hospital scans, selections, and dispatches
+2. emergency_events  — user location, emergency type, hospital scans, selections, dispatches, and triage
 
 Usage:
     python server.py
 """
 
 import json
+import math
 import os
 import sqlite3
 from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 HOST = "127.0.0.1"
 PORT = 8080
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "data", "lifesaver.db")
+
+SEED_HOSPITALS = [
+    ("Local First-Aid Clinic", 11.0168, 76.9558, "basic_clinic"),
+    ("Coimbatore Medical College Hospital (Trauma)", 10.9964, 76.9708, "trauma_center"),
+    ("PSG Hospitals (Emergency & Trauma)", 11.0195, 77.0074, "trauma_center"),
+    ("KMCH Trauma Center", 11.0411, 77.0418, "trauma_center"),
+]
+
+
+def haversine_km(lat1, lon1, lat2, lon2):
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return round(2 * r * math.asin(math.sqrt(a)), 2)
+
+
+def classify_severity(data: dict) -> str:
+    speed = int(data.get("speed_kmh") or 0)
+    passengers = int(data.get("passengers") or 1)
+    rollover = bool(data.get("rollover", False))
+    if rollover or speed >= 60 or passengers >= 4:
+        return "Critical"
+    if speed >= 30:
+        return "Moderate"
+    return "Minor"
+
+
+def select_trauma_hospital(lat: float, lon: float, severity: str):
+    candidates = (
+        [h for h in SEED_HOSPITALS if h[3] == "trauma_center"]
+        if severity == "Critical"
+        else SEED_HOSPITALS
+    )
+    best = min(candidates, key=lambda h: haversine_km(lat, lon, h[1], h[2]))
+    return best[0], best[3], haversine_km(lat, lon, best[1], best[2])
 
 
 def init_db():
@@ -127,13 +165,31 @@ class LifesaverHandler(SimpleHTTPRequestHandler):
                 self.send_json(500, {"error": str(exc)})
             return
 
+        if parsed.path == "/api/incidents":
+            qs = parse_qs(parsed.query)
+            limit = min(max(int(qs.get("limit", ["50"])[0]), 1), 200)
+            try:
+                with sqlite3.connect(DB_PATH) as conn:
+                    conn.row_factory = sqlite3.Row
+                    rows = [
+                        dict(r)
+                        for r in conn.execute(
+                            "SELECT * FROM emergency_events ORDER BY id DESC LIMIT ?",
+                            (limit,),
+                        ).fetchall()
+                    ]
+                self.send_json(200, {"incidents": rows})
+            except Exception as exc:
+                self.send_json(500, {"error": str(exc)})
+            return
+
         super().do_GET()
 
     def do_POST(self):
         parsed = urlparse(self.path)
         self.log_http_request()
 
-        if parsed.path != "/api/log":
+        if parsed.path not in ("/api/log", "/api/triage"):
             self.send_json(404, {"error": "Not found"})
             return
 
@@ -143,6 +199,59 @@ class LifesaverHandler(SimpleHTTPRequestHandler):
             data = json.loads(raw_body.decode("utf-8"))
         except Exception:
             self.send_json(400, {"error": "Invalid JSON body"})
+            return
+
+        if parsed.path == "/api/triage":
+            severity = classify_severity(data)
+            lat = data.get("lat")
+            lng = data.get("lng")
+            if lat is None or lng is None:
+                self.send_json(400, {"error": "lat and lng are required"})
+                return
+            hospital_name, level, dist_km = select_trauma_hospital(float(lat), float(lng), severity)
+            accuracy_m = data.get("accuracyM")
+            try:
+                with sqlite3.connect(DB_PATH) as conn:
+                    conn.execute(
+                        """
+                        INSERT INTO emergency_events (
+                            ip_address, event_type, emergency_type, lat, lng,
+                            accuracy_m, search_range_km, hospital_name,
+                            hospital_distance_km, route_distance_km, route_eta_min,
+                            payload_json, created_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            self.get_client_ip(),
+                            "triage_report",
+                            severity,
+                            float(lat),
+                            float(lng),
+                            accuracy_m,
+                            data.get("searchRangeKm"),
+                            hospital_name,
+                            dist_km,
+                            data.get("routeDistanceKm"),
+                            data.get("routeEtaMin"),
+                            json.dumps({**data, "severity": severity, "hospitalLevel": level}),
+                            utc_now_iso(),
+                        ),
+                    )
+                    conn.commit()
+                self.send_json(
+                    201,
+                    {
+                        "status": "saved",
+                        "severity": severity,
+                        "routed_hospital": hospital_name,
+                        "hospital_level": level,
+                        "distance_km": dist_km,
+                        "fallback_mode": "haversine",
+                        "accuracy_warning": bool(accuracy_m is not None and float(accuracy_m) > 100),
+                    },
+                )
+            except Exception as exc:
+                self.send_json(500, {"error": str(exc)})
             return
 
         try:
