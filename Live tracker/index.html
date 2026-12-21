@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="LIFESAVER — Real-time emergency response website with live GPS tracking, nearby hospital discovery, road-following dispatch routing, and emergency protocols.">
+    <title>LIFESAVER • Emergency Response & Live Dispatch</title>
+
+    <!-- MapLibre GL JS -->
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+
+    <!-- Google Fonts & Font Awesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div class="app" id="app">
+        <!-- LEFT SIDEBAR PANEL -->
+        <aside class="panel" id="sidePanel" aria-label="Emergency Dispatch Panel">
+            <!-- Header -->
+            <header class="panel-header">
+                <div class="header-top">
+                    <div class="logo">
+                        <div class="logo-icon" aria-hidden="true">
+                            <i class="fas fa-shield-heart"></i>
+                        </div>
+                        <div class="logo-text">
+                            <h1>LIFESAVER</h1>
+                            <span>Emergency Response</span>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <div class="status-badge" id="statusBadge" role="status" aria-live="polite">
+                            <span class="status-dot" id="statusDot"></span>
+                            <span id="statusText">Initializing</span>
+                        </div>
+                        <button class="panel-toggle-btn" id="panelToggleBtn" type="button"
+                            aria-label="Toggle dispatch panel" title="Expand or collapse panel">
+                            <i class="fas fa-chevron-down" id="panelToggleIcon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Current Location Summary -->
+                <div class="location-bar">
+                    <div class="location-icon" aria-hidden="true">
+                        <i class="fas fa-location-dot"></i>
+                    </div>
+                    <div class="location-details">
+                        <div class="location-label" id="locationSourceLabel">CURRENT LOCATION</div>
+                        <div class="location-coords">
+                            <span id="locationDisplay">Waiting for GPS...</span>
+                            <span class="accuracy-badge" id="accBadge">±0m</span>
+                        </div>
+                    </div>
+                    <button class="location-pick-btn" id="pickOnMapBtn" type="button"
+                        title="Click anywhere on the map to set your location" aria-label="Pick location on map">
+                        <i class="fas fa-crosshairs"></i>
+                    </button>
+                </div>
+
+                <!-- Location Search (Geocoding) -->
+                <div class="search-wrapper">
+                    <i class="fas fa-search search-icon" aria-hidden="true"></i>
+                    <input type="text" id="locationSearchInput" class="search-input"
+                        placeholder="Search city, area, or address..." autocomplete="off"
+                        aria-label="Search location">
+                    <button type="button" id="clearSearchBtn" class="search-clear hidden" aria-label="Clear search">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <ul class="search-results hidden" id="searchResults" role="listbox"></ul>
+                </div>
+            </header>
+
+            <!-- Scrollable Content -->
+            <div class="content" id="panelContent">
+                <!-- Emergency Call Banner -->
+                <div class="sos-banner">
+                    <div class="sos-info">
+                        <span class="sos-label">Need Ambulance Support?</span>
+                        <span class="sos-sub">Call 108 emergency ambulance directly</span>
+                    </div>
+                    <a href="tel:108" class="sos-call-btn" aria-label="Call Ambulance Support 108">
+                        <i class="fas fa-phone-volume"></i>
+                        <span>108</span>
+                    </a>
+                </div>
+
+                <!-- GPS Fallback Prompt (shown if GPS fails/denied) -->
+                <div class="fallback-banner hidden" id="gpsFallbackBanner">
+                    <div class="fallback-text">
+                        <i class="fas fa-triangle-exclamation"></i>
+                        <span id="gpsFallbackMessage">GPS unavailable. Search a location or click the map.</span>
+                    </div>
+                    <button type="button" id="useDemoLocationBtn" class="btn-inline">
+                        <i class="fas fa-map-pin"></i>
+                        Try Demo Location
+                    </button>
+                </div>
+
+                <!-- Emergency Type & Search Range -->
+                <section class="section">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label class="field-label" for="emergencySelect">
+                                <i class="fas fa-truck-medical"></i>
+                                Emergency Type
+                            </label>
+                            <div class="select-wrapper">
+                                <select id="emergencySelect">
+                                    <option value="trauma">Trauma / Accident</option>
+                                    <option value="cardiac">Cardiac Arrest</option>
+                                    <option value="burn">Burn Injury</option>
+                                    <option value="stroke">Stroke</option>
+                                    <option value="general">General Emergency</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label class="field-label" for="rangeSelect">
+                                <i class="fas fa-circle-radiation"></i>
+                                Search Range
+                            </label>
+                            <div class="select-wrapper">
+                                <select id="rangeSelect">
+                                    <option value="5">5 KM Radius</option>
+                                    <option value="10" selected>10 KM Radius</option>
+                                    <option value="20">20 KM Radius</option>
+                                    <option value="50">50 KM Radius</option>
+                                    <option value="100">100 KM Radius</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Emergency Protocol Box -->
+                    <div class="protocol-box" id="protocolBox">
+                        <div class="protocol-header">
+                            <span class="protocol-badge" id="protocolBadge">TRAUMA PROTOCOL</span>
+                            <button type="button" class="protocol-toggle" id="protocolToggleBtn"
+                                aria-expanded="true">
+                                <i class="fas fa-chevron-up"></i>
+                            </button>
+                        </div>
+                        <ul class="protocol-list" id="protocolList"></ul>
+                    </div>
+                </section>
+
+                <!-- Primary Action Buttons -->
+                <div class="btn-group">
+                    <button id="refreshGpsBtn" type="button" class="btn btn-secondary">
+                        <i class="fas fa-satellite-dish"></i>
+                        <span>Refresh GPS</span>
+                    </button>
+                    <button id="dispatchBtn" type="button" class="btn btn-primary" disabled>
+                        <i class="fas fa-bolt"></i>
+                        <span>Dispatch Route</span>
+                    </button>
+                </div>
+
+                <!-- Active Dispatch / Selected Hospital Card -->
+                <section id="dispatchCard" class="dispatch-card" aria-live="polite">
+                    <div class="destination-header">
+                        <div class="destination-icon" id="destIcon">
+                            <i class="fas fa-hospital"></i>
+                        </div>
+                        <div class="destination-info">
+                            <h2 id="destHospitalName">Select a hospital</h2>
+                            <p id="destHospitalAddress">Choose from the list below</p>
+                            <div class="destination-tags" id="destTags"></div>
+                        </div>
+                        <button type="button" id="closeDispatchBtn" class="icon-close-btn"
+                            title="Clear selection and show all hospitals" aria-label="Clear selection">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">ETA</div>
+                            <div class="stat-value" id="etaDisplay">--</div>
+                            <span class="stat-unit">min</span>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Distance</div>
+                            <div class="stat-value" id="distanceDisplay">--</div>
+                            <span class="stat-unit">km</span>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Status</div>
+                            <div class="stat-value stat-value-sm" id="tripStatusDisplay">Selected</div>
+                            <span class="stat-unit" id="tripProgressPct">0%</span>
+                        </div>
+                    </div>
+
+                    <div class="progress-container" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                        aria-valuenow="0" id="progressBarWrap">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+
+                    <!-- Live Route Tracking & Actions -->
+                    <div class="dispatch-actions" id="dispatchActions">
+                        <button type="button" id="simulateBtn" class="btn btn-sim hidden">
+                            <i class="fas fa-location-arrow"></i>
+                            <span>Start Live Drive</span>
+                        </button>
+                        <button type="button" id="endDispatchBtn" class="btn btn-outline hidden">
+                            <i class="fas fa-stop"></i>
+                            <span>End Route</span>
+                        </button>
+                    </div>
+
+                    <!-- Path Verification Banner (shown during live drive) -->
+                    <div id="routeCheckBanner" class="route-check-banner hidden" role="status" aria-live="polite">
+                        <div class="route-check-info">
+                            <i class="fas fa-circle-check" id="routeCheckIcon"></i>
+                            <div>
+                                <strong id="routeCheckTitle">On Right Path</strong>
+                                <span id="routeCheckDetail">Waiting for GPS movement...</span>
+                            </div>
+                        </div>
+                        <button type="button" id="rerouteBtn" class="reroute-btn hidden">
+                            <i class="fas fa-rotate"></i>
+                            Reroute
+                        </button>
+                    </div>
+
+                    <!-- Next Turn Instruction -->
+                    <div id="nextTurnDisplay" class="turn-instruction hidden">
+                        <div class="turn-icon" id="nextTurnIcon">
+                            <i class="fas fa-arrow-up"></i>
+                        </div>
+                        <div class="turn-details">
+                            <div class="turn-label">NEXT TURN</div>
+                            <div class="turn-text" id="nextTurnText">Calculating best route...</div>
+                            <div class="turn-distance" id="nextTurnDistance"></div>
+                        </div>
+                    </div>
+
+                    <!-- Expandable Turn-by-Turn Steps -->
+                    <div class="steps-wrapper hidden" id="stepsWrapper">
+                        <button type="button" class="steps-toggle-btn" id="stepsToggleBtn" aria-expanded="false">
+                            <span><i class="fas fa-route"></i> View Turn-by-Turn Directions (<span
+                                    id="stepsCount">0</span>)</span>
+                            <i class="fas fa-chevron-down" id="stepsChevron"></i>
+                        </button>
+                        <ol class="steps-list hidden" id="stepsList"></ol>
+                    </div>
+                </section>
+
+                <!-- Nearby Hospitals List -->
+                <section class="section">
+                    <div class="section-header">
+                        <div class="section-icon">
+                            <i class="fas fa-hospital-user"></i>
+                        </div>
+                        <span class="section-title" id="hospitalSectionTitle">Nearby Hospitals • 10km</span>
+                        <span class="section-subtitle" id="hospitalCount"></span>
+                    </div>
+
+                    <!-- Filter Chips & Quick Search -->
+                    <div class="hospital-toolbar">
+                        <div class="filter-chips" role="tablist" aria-label="Hospital filter">
+                            <button type="button" class="chip active" data-filter="all">Show All</button>
+                            <button type="button" class="chip" data-filter="capable">Capable Only</button>
+                            <button type="button" class="chip" data-filter="emergency">Emergency / 24h</button>
+                        </div>
+                        <div class="capability-summary hidden" id="capabilitySummary"></div>
+                        <input type="text" id="hospitalFilterInput" class="hospital-filter-input"
+                            placeholder="Filter by name..." aria-label="Filter hospitals by name">
+                    </div>
+
+                    <div id="hospitalListContainer" class="hospital-list">
+                        <div class="empty-state">
+                            <i class="fas fa-location-crosshairs"></i>
+                            <p>Acquiring GPS to scan nearby hospitals...</p>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="panel-footer">
+                    <span>Map data © OpenStreetMap contributors</span>
+                    <span>Routing by OSRM</span>
+                </footer>
+            </div>
+        </aside>
+
+        <!-- RIGHT PANEL - Interactive Map -->
+        <main class="map-wrap">
+            <div id="map" role="application" aria-label="Interactive emergency response map"></div>
+
+            <!-- Map Mode Banner when picking custom location -->
+            <div class="map-hint-banner hidden" id="mapPickBanner">
+                <i class="fas fa-map-pin"></i>
+                <span>Click anywhere on the map to set your emergency location</span>
+                <button type="button" id="cancelPickBtn" class="map-hint-cancel">Cancel</button>
+            </div>
+
+            <!-- Floating Map Style Switcher -->
+            <div class="map-style-bar" role="group" aria-label="Map style">
+                <button type="button" class="style-btn active" data-style="street">Street</button>
+                <button type="button" class="style-btn" data-style="light">Light</button>
+                <button type="button" class="style-btn" data-style="dark">Dark</button>
+            </div>
+
+            <!-- Custom Map Controls -->
+            <div class="map-controls">
+                <button type="button" class="map-control-btn" id="zoomInBtn" aria-label="Zoom in" title="Zoom in">
+                    <i class="fas fa-plus"></i>
+                </button>
+                <button type="button" class="map-control-btn" id="zoomOutBtn" aria-label="Zoom out" title="Zoom out">
+                    <i class="fas fa-minus"></i>
+                </button>
+                <button type="button" class="map-control-btn" id="resetNorthBtn" aria-label="Reset compass"
+                    title="Reset north">
+                    <i class="fas fa-compass"></i>
+                </button>
+                <button type="button" class="map-control-btn" id="centerUserBtn" aria-label="Center on my location"
+                    title="Center on my location">
+                    <i class="fas fa-location-crosshairs"></i>
+                </button>
+                <button type="button" class="map-control-btn" id="fitAllBtn" aria-label="Show all hospitals"
+                    title="Fit all hospitals on map">
+                    <i class="fas fa-expand"></i>
+                </button>
+            </div>
+
+            <!-- Toast Notification Container -->
+            <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+        </main>
+    </div>
+
+    <!-- App Modules -->
+    <script src="js/config.js"></script>
+    <script src="js/services.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

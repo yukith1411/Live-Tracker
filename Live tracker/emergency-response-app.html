@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LIFESAVER • Premium Emergency Response</title>
+
+    <!-- MapLibre GL JS -->
+    <script src="https://unpkg.com/maplibre-gl@4.0.0/dist/maplibre-gl.js"></script>
+    <link href="https://unpkg.com/maplibre-gl@4.0.0/dist/maplibre-gl.css" rel="stylesheet">
+
+    <!-- Google Fonts & Icons -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <style>
+        /* ===== GOOGLE MAPS INSPIRED PREMIUM UI ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: #1a1e24;
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* ===== GOOGLE MAPS STYLE LEFT PANEL ===== */
+        .panel {
+            width: 400px;
+            background: #ffffff;
+            color: #1e293b;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 100;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.3);
+            border-radius: 24px 0 0 24px;
+            overflow: hidden;
+            height: 100vh;
+            transition: width 0.3s ease;
+        }
+
+        /* Premium Header - Google Maps Style */
+        .panel-header {
+            background: linear-gradient(135deg, #0b1926 0%, #1a2f3f 100%);
+            padding: 24px 28px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .panel-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+            background-size: 30px 30px;
+            opacity: 0.1;
+            pointer-events: none;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #ff4d6d, #ff1e3c);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+            box-shadow: 0 10px 20px rgba(255, 29, 60, 0.3);
+        }
+
+        .logo-text h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 2px;
+        }
+
+        .logo-text span {
+            font-size: 12px;
+            color: #9bb8d0;
+            font-weight: 500;
+        }
+
+        .status-badge {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(8px);
+            padding: 8px 16px;
+            border-radius: 100px;
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(1.2);
+            }
+        }
+
+        /* Location Bar - Material Design */
+        .location-bar {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+            padding: 16px 20px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 8px;
+        }
+
+        .location-icon {
+            width: 40px;
+            height: 40px;
+            background: #2563eb;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: white;
+        }
+
+        .location-details {
+            flex: 1;
+        }
+
+        .location-label {
+            font-size: 11px;
+            color: #9bb8d0;
+            margin-bottom: 2px;
+        }
+
+        .location-coords {
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .accuracy-badge {
+            background: #1e3a5f;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 10px;
+            color: #9adfff;
+        }
+
+        /* Content Area */
+        .content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            background: #f8fafc;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 #f1f5f9;
+        }
+
+        .content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .content::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        .content::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 20px;
+        }
+
+        /* Section Headers - Google Maps Style */
+        .section {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.02);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .section-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #eef2ff, #ffffff);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #2563eb;
+            font-size: 16px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .section-title {
+            font-weight: 600;
+            font-size: 15px;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .section-subtitle {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-left: auto;
+        }
+
+        /* Premium Select Dropdowns */
+        .select-wrapper {
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        select {
+            width: 100%;
+            padding: 16px 20px;
+            background: white;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 16px;
+            font-size: 15px;
+            font-weight: 500;
+            color: #1e293b;
+            appearance: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        select:hover {
+            border-color: #2563eb;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1);
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .select-wrapper::after {
+            content: '\f078';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            pointer-events: none;
+        }
+
+        /* Button Group - Premium */
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 24px 0;
+        }
+
+        .btn {
+            padding: 16px;
+            border-radius: 16px;
+            font-weight: 600;
+            font-size: 14px;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            letter-spacing: -0.2px;
+        }
+
+        .btn-secondary {
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #e2e8f0;
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ff4d6d, #ff1e3c);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 16px rgba(255, 29, 60, 0.3);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(255, 29, 60, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Dispatch Card - Google Maps Style */
+        .dispatch-card {
+            background: white;
+            border-radius: 24px;
+            padding: 24px;
+            margin: 24px 0;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+            display: none;
+        }
+
+        .dispatch-card.active {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .destination-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eef2f6;
+        }
+
+        .destination-icon {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: white;
+        }
+
+        .destination-info h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+
+        .destination-info p {
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #f8fafc;
+            border-radius: 18px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.2;
+        }
+
+        .stat-unit {
+            font-size: 12px;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        /* Progress Bar - Premium */
+        .progress-container {
+            background: #e2e8f0;
+            height: 8px;
+            border-radius: 20px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #2563eb, #1d4ed8);
+            border-radius: 20px;
+            transition: width 0.3s ease;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(100%);
+            }
+        }
+
+        /* Turn Instructions */
+        .turn-instruction {
+            background: #f8fafc;
+            border-radius: 18px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border-left: 6px solid #2563eb;
+        }
+
+        .turn-icon {
+            width: 48px;
+            height: 48px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #2563eb;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.05);
+        }
+
+        .turn-details {
+            flex: 1;
+        }
+
+        .turn-label {
+            font-size: 11px;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+
+        .turn-text {
+            font-weight: 700;
+            color: #0f172a;
+            font-size: 15px;
+        }
+
+        .turn-distance {
+            font-size: 12px;
+            color: #2563eb;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        /* Hospital List - Google Maps Style */
+        .hospital-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .hospital-item {
+            background: white;
+            border-radius: 20px;
+            padding: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            border: 1px solid #eef2f6;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+        }
+
+        .hospital-item:hover {
+            transform: translateY(-2px);
+            border-color: #2563eb;
+            box-shadow: 0 12px 24px rgba(37, 99, 235, 0.12);
+        }
+
+        .hospital-item.selected {
+            border: 2px solid #2563eb;
+            background: #f0f9ff;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.15);
+        }
+
+        .hospital-info {
+            flex: 1;
+        }
+
+        .hospital-name {
+            font-weight: 700;
+            color: #0f172a;
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+
+        .hospital-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 12px;
+        }
+
+        .hospital-distance {
+            color: #2563eb;
+            font-weight: 600;
+            background: #eef2ff;
+            padding: 4px 10px;
+            border-radius: 30px;
+        }
+
+        .hospital-eta {
+            color: #64748b;
+        }
+
+        .hospital-type {
+            background: #2563eb;
+            color: white;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+        }
+
+        /* Map Container */
+        .map-wrap {
+            flex: 1;
+            position: relative;
+            background: #0a0f14;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Custom Map Controls - Google Maps Style */
+        .map-controls {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .map-control-btn {
+            width: 48px;
+            height: 48px;
+            background: white;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #334155;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .map-control-btn:hover {
+            transform: scale(1.1);
+            background: #f8fafc;
+        }
+
+        /* Markers - Premium Design */
+        .user-marker {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            border-radius: 50%;
+            border: 4px solid white;
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            position: relative;
+            animation: markerPop 0.3s ease;
+        }
+
+        @keyframes markerPop {
+            from {
+                transform: scale(0);
+            }
+
+            to {
+                transform: scale(1);
+            }
+        }
+
+        .user-marker::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: rgba(37, 99, 235, 0.4);
+            animation: ringPulse 2s infinite;
+            z-index: -1;
+        }
+
+        @keyframes ringPulse {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .hospital-marker {
+            width: 44px;
+            height: 44px;
+            background: white;
+            border-radius: 50%;
+            border: 3px solid #ff4d6d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 8px 20px rgba(255, 77, 109, 0.3);
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .hospital-marker.selected {
+            border-width: 4px;
+            border-color: #2563eb;
+            transform: scale(1.15);
+            box-shadow: 0 12px 28px rgba(37, 99, 235, 0.4);
+        }
+
+        .hospital-marker:hover {
+            transform: scale(1.1);
+        }
+
+        /* Loading States */
+        .loading-skeleton {
+            background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            border-radius: 12px;
+        }
+
+        @keyframes loading {
+            0% {
+                background-position: 200% 0;
+            }
+
+            100% {
+                background-position: -200% 0;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .panel {
+                width: 380px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .app {
+                flex-direction: column;
+            }
+
+            .panel {
+                width: 100%;
+                height: 50vh;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <!-- LEFT PANEL - Premium UI -->
+        <div class="panel">
+            <div class="panel-header">
+                <div class="header-top">
+                    <div class="logo">
+                        <div class="logo-icon">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <div class="logo-text">
+                            <h1>LIFESAVER</h1>
+                            <span>Emergency Response</span>
+                        </div>
+                    </div>
+                    <div class="status-badge">
+                        <span class="status-dot"></span>
+                        <span id="statusText">Initializing</span>
+                    </div>
+                </div>
+
+                <div class="location-bar">
+                    <div class="location-icon">
+                        <i class="fas fa-location-dot"></i>
+                    </div>
+                    <div class="location-details">
+                        <div class="location-label">CURRENT LOCATION</div>
+                        <div class="location-coords">
+                            <span id="locationDisplay">Waiting for GPS...</span>
+                            <span class="accuracy-badge" id="accBadge">±0m</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <!-- Emergency Type Section -->
+                <div class="section">
+                    <div class="section-header">
+                        <div class="section-icon">
+                            <i class="fas fa-truck-medical"></i>
+                        </div>
+                        <span class="section-title">Emergency Type</span>
+                    </div>
+                    <div class="select-wrapper">
+                        <select id="emergencySelect">
+                            <option value="trauma">🚑 Trauma / Accident</option>
+                            <option value="cardiac">❤️ Cardiac Arrest</option>
+                            <option value="burn">🔥 Burn Injury</option>
+                            <option value="stroke">🧠 Stroke</option>
+                            <option value="general">⚕️ General Emergency</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Search Range Section -->
+                <div class="section">
+                    <div class="section-header">
+                        <div class="section-icon">
+                            <i class="fas fa-circle-radiation"></i>
+                        </div>
+                        <span class="section-title">Search Range</span>
+                    </div>
+                    <div class="select-wrapper">
+                        <select id="rangeSelect">
+                            <option value="10">📍 10 KM Radius</option>
+                            <option value="20">📍 20 KM Radius</option>
+                            <option value="50">📍 50 KM Radius</option>
+                            <option value="100">📍 100 KM Radius</option>
+                            <option value="200">📍 200 KM Radius</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="btn-group">
+                    <button id="refreshGpsBtn" class="btn btn-secondary">
+                        <i class="fas fa-satellite-dish"></i>
+                        Refresh GPS
+                    </button>
+                    <button id="dispatchBtn" class="btn btn-primary" disabled>
+                        <i class="fas fa-bolt"></i>
+                        Dispatch
+                    </button>
+                </div>
+
+                <!-- Dispatch Card -->
+                <div id="dispatchCard" class="dispatch-card">
+                    <div class="destination-header">
+                        <div class="destination-icon">
+                            <i class="fas fa-hospital"></i>
+                        </div>
+                        <div class="destination-info">
+                            <h3 id="destHospitalName">Select a hospital</h3>
+                            <p id="destHospitalAddress">Choose from the list below</p>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">ETA</div>
+                            <div class="stat-value" id="etaDisplay">--</div>
+                            <span class="stat-unit">minutes</span>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Distance</div>
+                            <div class="stat-value" id="distanceDisplay">--</div>
+                            <span class="stat-unit">km</span>
+                        </div>
+                    </div>
+
+                    <div class="progress-container">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+
+                    <div id="nextTurnDisplay" class="turn-instruction" style="display: none;">
+                        <div class="turn-icon">
+                            <i class="fas fa-arrow-right"></i>
+                        </div>
+                        <div class="turn-details">
+                            <div class="turn-label">NEXT TURN</div>
+                            <div class="turn-text" id="nextTurnText"></div>
+                            <div class="turn-distance" id="nextTurnDistance"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hospital List Section -->
+                <div class="section">
+                    <div class="section-header">
+                        <div class="section-icon">
+                            <i class="fas fa-list"></i>
+                        </div>
+                        <span class="section-title" id="hospitalSectionTitle">Nearby Hospitals • 10km</span>
+                        <span class="section-subtitle" id="hospitalCount"></span>
+                    </div>
+                    <div id="hospitalListContainer" class="hospital-list">
+                        <div style="padding: 32px; text-align: center; color: #94a3b8;">
+                            <i class="fas fa-location-crosshairs"
+                                style="font-size: 24px; margin-bottom: 12px; opacity: 0.5;"></i>
+                            <br>Acquiring GPS to scan hospitals...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL - Map -->
+        <div class="map-wrap">
+            <div id="map"></div>
+
+            <!-- Custom Map Controls -->
+            <div class="map-controls">
+                <button class="map-control-btn" onclick="map.zoomIn()">
+                    <i class="fas fa-plus"></i>
+                </button>
+                <button class="map-control-btn" onclick="map.zoomOut()">
+                    <i class="fas fa-minus"></i>
+                </button>
+                <button class="map-control-btn" onclick="map.resetNorth()">
+                    <i class="fas fa-compass"></i>
+                </button>
+                <button class="map-control-btn" onclick="centerOnUser()">
+                    <i class="fas fa-location-crosshairs"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        //  LIFESAVER – Premium Emergency Response System
+        //  • OpenStreetMap (reliable, accurate, constantly updated)
+        //  • Google Maps inspired UI/UX
+        //  • Real-time GPS tracking
+        //  • Road-following routes with OSRM
+        // =====================================================================
+
+        // ---------- GLOBAL STATE ----------
+        let map;
+        let mapReady = false;
+        let userLocation = null;
+        let userMarker = null;
+        let hospitalMarkers = [];
+        let selectedHospitalIndex = -1;
+        let currentDestination = null;
+        let currentRoute = null;
+        let navigationActive = false;
+        let watchId = null;
+        let searchRange = 10;
+
+        // DOM elements
+        const statusEl = document.getElementById('statusText');
+        const locationDisplay = document.getElementById('locationDisplay');
+        const accBadge = document.getElementById('accBadge');
+        const dispatchBtn = document.getElementById('dispatchBtn');
+        const hospitalListDiv = document.getElementById('hospitalListContainer');
+        const dispatchCard = document.getElementById('dispatchCard');
+        const destName = document.getElementById('destHospitalName');
+        const destAddr = document.getElementById('destHospitalAddress');
+        const etaDisplay = document.getElementById('etaDisplay');
+        const distanceDisplay = document.getElementById('distanceDisplay');
+        const progressFill = document.getElementById('progressFill');
+        const nextTurnDisplay = document.getElementById('nextTurnDisplay');
+        const nextTurnText = document.getElementById('nextTurnText');
+        const nextTurnDistance = document.getElementById('nextTurnDistance');
+        const rangeSelect = document.getElementById('rangeSelect');
+        const hospitalSectionTitle = document.getElementById('hospitalSectionTitle');
+        const hospitalCount = document.getElementById('hospitalCount');
+        const emergencySelect = document.getElementById('emergencySelect');
+        const refreshGpsBtn = document.getElementById('refreshGpsBtn');
+
+        // ---------- UTILS ----------
+        const deg2rad = deg => deg * (Math.PI / 180);
+        const getDistanceKm = (lat1, lon1, lat2, lon2) => {
+            const R = 6371;
+            const dLat = deg2rad(lat2 - lat1);
+            const dLon = deg2rad(lon2 - lon1);
+            const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
+                Math.sin(dLon / 2) ** 2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        };
+        const formatDistance = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
+        const updateStatus = msg => statusEl.innerText = msg;
+
+        // Center map on user location
+        window.centerOnUser = () => {
+            if (userLocation && map) {
+                map.flyTo({
+                    center: [userLocation.lng, userLocation.lat],
+                    zoom: 16,
+                    duration: 1500
+                });
+            }
+        };
+
+        // ---------- MAP INIT WITH OPENSTREETMAP (RELIABLE TILES) ----------
+        function initMap() {
+            updateStatus("Loading Map");
+
+            // Using standard OpenStreetMap tiles - these are always up to date and accurate
+            map = new maplibregl.Map({
+                container: 'map',
+                style: {
+                    version: 8,
+                    sources: {
+                        'osm': {
+                            type: 'raster',
+                            tiles: [
+                                'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png'
+                            ],
+                            tileSize: 256,
+                            attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'
+                        }
+                    },
+                    layers: [
+                        {
+                            id: 'osm',
+                            type: 'raster',
+                            source: 'osm',
+                            minzoom: 0,
+                            maxzoom: 19
+                        }
+                    ]
+                },
+                center: [78.9629, 20.5937], // India center as default
+                zoom: 5,
+                pitch: 0,
+                bearing: 0
+            });
+
+            map.addControl(new maplibregl.NavigationControl({ showCompass: false, showZoom: false }), 'top-right');
+            map.addControl(new maplibregl.FullscreenControl(), 'top-right');
+
+            map.on('load', () => {
+                mapReady = true;
+                updateStatus("Ready");
+
+                // ---------- ROUTE SOURCE ----------
+                map.addSource('route', {
+                    type: 'geojson',
+                    data: {
+                        type: 'Feature',
+                        properties: {},
+                        geometry: {
+                            type: 'LineString',
+                            coordinates: []
+                        }
+                    }
+                });
+
+                // Route layers - Google Maps style
+                map.addLayer({
+                    id: 'route-glow',
+                    type: 'line',
+                    source: 'route',
+                    paint: {
+                        'line-color': '#2563eb',
+                        'line-width': 16,
+                        'line-opacity': 0.2,
+                        'line-blur': 12
+                    }
+                });
+
+                map.addLayer({
+                    id: 'route-core',
+                    type: 'line',
+                    source: 'route',
+                    paint: {
+                        'line-color': '#2563eb',
+                        'line-width': 6,
+                        'line-opacity': 1,
+                        'line-blur': 0
+                    }
+                });
+
+                map.addLayer({
+                    id: 'route-center',
+                    type: 'line',
+                    source: 'route',
+                    paint: {
+                        'line-color': '#ffffff',
+                        'line-width': 2,
+                        'line-opacity': 0.8
+                    }
+                });
+
+                // Start GPS
+                startRealGPS();
+            });
+
+            // Error handling for tiles
+            map.on('error', (e) => {
+                console.warn('Map tile error:', e);
+                // Fallback to another tile server if primary fails
+                if (e.error && e.error.status === 404) {
+                    map.setStyle({
+                        version: 8,
+                        sources: {
+                            'osm': {
+                                type: 'raster',
+                                tiles: ['https://tile.openstreetmap.de/{z}/{x}/{y}.png'],
+                                tileSize: 256,
+                                attribution: '© OpenStreetMap'
+                            }
+                        },
+                        layers: [{
+                            id: 'osm',
+                            type: 'raster',
+                            source: 'osm'
+                        }]
+                    });
+                }
+            });
+        }
+
+        // ---------- REAL GPS TRACKING ----------
+        function startRealGPS() {
+            if (!navigator.geolocation) {
+                updateStatus("GPS Not Supported");
+                alert("Geolocation is not supported by your browser.");
+                return;
+            }
+
+            updateStatus("Acquiring GPS");
+
+            // Request high accuracy GPS fix
+            navigator.geolocation.getCurrentPosition(
+                position => onGPSFix(position),
+                error => {
+                    console.error("GPS error:", error);
+                    updateStatus("GPS Failed");
+                    locationDisplay.innerText = "Enable location services";
+
+                    // Show helpful error message
+                    if (error.code === 1) {
+                        alert("Location access denied. Please enable location permissions in your browser settings.");
+                    } else if (error.code === 2) {
+                        alert("Location unavailable. Please check your device's GPS settings.");
+                    } else if (error.code === 3) {
+                        alert("Location request timed out. Please try again.");
+                    }
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 20000, // Increased timeout for better accuracy
+                    maximumAge: 0 // Don't use cached position
+                }
+            );
+
+            if (watchId) navigator.geolocation.clearWatch(watchId);
+
+            // Continuous tracking with high accuracy
+            watchId = navigator.geolocation.watchPosition(
+                position => onGPSFix(position, true),
+                error => console.warn("Watch error:", error),
+                {
+                    enableHighAccuracy: true,
+                    maximumAge: 1000, // Accept positions up to 1 second old
+                    timeout: 10000
+                }
+            );
+        }
+
+        function onGPSFix(position, isUpdate = false) {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            const acc = position.coords.accuracy;
+            const speed = position.coords.speed || 0;
+
+            userLocation = { lat, lng, acc, speed };
+            updateLocationUI();
+
+            if (!mapReady) return;
+
+            // Update user marker
+            if (userMarker) userMarker.remove();
+
+            const userEl = document.createElement('div');
+            userEl.className = 'user-marker';
+            userEl.innerHTML = '<i class="fas fa-location-dot"></i>';
+
+            userMarker = new maplibregl.Marker({ element: userEl, anchor: 'center' })
+                .setLngLat([lng, lat])
+                .setPopup(new maplibregl.Popup({ offset: 40 }).setHTML(`
+                    <div style="padding:12px;">
+                        <strong style="color:#2563eb;">Your Location</strong><br>
+                        <span style="font-size:12px;">Accuracy: ${Math.round(acc)}m</span>
+                        ${speed > 0 ? `<br><span style="color:#4ade80;">Speed: ${(speed * 3.6).toFixed(0)} km/h</span>` : ''}
+                    </div>
+                `))
+                .addTo(map);
+
+            // Center on first fix
+            if (!navigationActive && !isUpdate) {
+                map.flyTo({
+                    center: [lng, lat],
+                    zoom: 16,
+                    duration: 2000
+                });
+
+                searchNearbyHospitals();
+                dispatchBtn.disabled = (selectedHospitalIndex === -1);
+            }
+
+            // Update progress if navigating
+            if (navigationActive && currentRoute) {
+                updateProgress();
+            }
+        }
+
+        function updateLocationUI() {
+            if (!userLocation) return;
+
+            const lat = userLocation.lat.toFixed(6);
+            const lng = userLocation.lng.toFixed(6);
+            const acc = Math.round(userLocation.acc);
+
+            locationDisplay.innerText = `${lat}, ${lng}`;
+
+            // Format accuracy: show km if > 1000m
+            if (acc > 1000) {
+                accBadge.innerText = `±${(acc / 1000).toFixed(1)}km`;
+            } else {
+                accBadge.innerText = `±${acc}m`;
+            }
+
+            // Color coding based on accuracy
+            if (acc < 30) {
+                accBadge.style.background = '#166534'; // Good - green
+                accBadge.style.color = '#86efac';
+            } else if (acc < 100) {
+                accBadge.style.background = '#854d0e'; // Fair - yellow
+                accBadge.style.color = '#fde047';
+            } else if (acc < 1000) {
+                accBadge.style.background = '#9a3412'; // Poor - orange
+                accBadge.style.color = '#fdba74';
+            } else {
+                accBadge.style.background = '#7f1d1d'; // Very poor - red
+                accBadge.style.color = '#fca5a5';
+            }
+        }
+
+        // ---------- HOSPITAL SEARCH ----------
+        async function searchNearbyHospitals() {
+            if (!userLocation) return;
+
+            updateStatus("Scanning Hospitals");
+            hospitalListDiv.innerHTML = `
+                <div style="padding: 32px; text-align: center;">
+                    <i class="fas fa-spinner fa-spin" style="font-size: 24px; color: #2563eb;"></i>
+                    <br><span style="color: #64748b;">Searching within ${searchRange}km...</span>
+                </div>
+            `;
+
+            hospitalMarkers.forEach(m => m.remove());
+            hospitalMarkers = [];
+
+            try {
+                const radiusMeters = searchRange * 1000;
+                const query = `
+                    [out:json][timeout:20];
+                    (
+                        node["amenity"="hospital"](around:${radiusMeters},${userLocation.lat},${userLocation.lng});
+                        way["amenity"="hospital"](around:${radiusMeters},${userLocation.lat},${userLocation.lng});
+                        relation["amenity"="hospital"](around:${radiusMeters},${userLocation.lat},${userLocation.lng});
+                    );
+                    out center;
+                `;
+
+                const response = await fetch('https://overpass-api.de/api/interpreter', {
+                    method: 'POST',
+                    body: query
+                });
+
+                const data = await response.json();
+
+                if (data.elements && data.elements.length > 0) {
+                    const hospitals = parseHospitalData(data.elements);
+                    if (hospitals.length > 0) {
+                        renderHospitals(hospitals);
+                        hospitalCount.innerText = `${hospitals.length} found`;
+                        updateStatus(`${hospitals.length} Hospitals Found`);
+                    } else {
+                        noHospitalsFound();
+                    }
+                } else {
+                    noHospitalsFound();
+                }
+            } catch (error) {
+                console.error("Search error:", error);
+                hospitalListDiv.innerHTML = `
+                    <div style="padding:32px; text-align:center; color:#94a3b8;">
+                        <i class="fas fa-exclamation-triangle" style="font-size:24px; margin-bottom:12px;"></i>
+                        <br>Failed to fetch hospitals
+                    </div>
+                `;
+                updateStatus("Search Failed");
+            }
+        }
+
+        function parseHospitalData(elements) {
+            const hospitals = [];
+
+            elements.forEach(el => {
+                let lat, lon;
+                if (el.lat && el.lon) {
+                    lat = el.lat;
+                    lon = el.lon;
+                } else if (el.center) {
+                    lat = el.center.lat;
+                    lon = el.center.lon;
+                } else return;
+
+                const name = el.tags?.name || el.tags?.official_name || 'Medical Facility';
+                const dist = getDistanceKm(userLocation.lat, userLocation.lng, lat, lon);
+
+                if (dist <= searchRange) {
+                    hospitals.push({
+                        name,
+                        lat,
+                        lng: lon,
+                        distance: dist,
+                        type: el.tags?.emergency === 'yes' ? 'TRAUMA' : 'HOSPITAL',
+                        address: el.tags?.addr_full || el.tags?.address || `${lat.toFixed(4)}, ${lon.toFixed(4)}`
+                    });
+                }
+            });
+
+            return hospitals.sort((a, b) => a.distance - b.distance);
+        }
+
+        function noHospitalsFound() {
+            hospitalListDiv.innerHTML = `
+                <div style="padding:32px; text-align:center; color:#94a3b8;">
+                    <i class="fas fa-building" style="font-size:24px; margin-bottom:12px;"></i>
+                    <br>No hospitals found within ${searchRange}km
+                </div>
+            `;
+            hospitalCount.innerText = '0 found';
+            updateStatus("No Hospitals");
+        }
+
+        function renderHospitals(hospitals) {
+            hospitalListDiv.innerHTML = '';
+
+            hospitals.forEach((h, idx) => {
+                // Create marker
+                const markerEl = document.createElement('div');
+                markerEl.className = 'hospital-marker';
+                markerEl.innerHTML = '<i class="fas fa-hospital"></i>';
+                markerEl.dataset.index = idx;
+                markerEl.style.display = 'flex'; // Ensure all markers are visible initially
+
+                const marker = new maplibregl.Marker({ element: markerEl })
+                    .setLngLat([h.lng, h.lat])
+                    .setPopup(new maplibregl.Popup({ offset: 30 }).setHTML(`
+                        <div style="padding:16px;">
+                            <strong style="color:#1e293b; font-size:16px;">${h.name}</strong>
+                            <div style="font-size:13px; color:#64748b; margin:4px 0;">${h.type}</div>
+                            <div style="display:flex; gap:12px; margin-top:8px;">
+                                <span style="background:#2563eb; color:white; padding:4px 12px; border-radius:30px; font-size:12px;">
+                                    ${h.distance.toFixed(1)} km
+                                </span>
+                                <span style="background:#f1f5f9; color:#475569; padding:4px 12px; border-radius:30px; font-size:12px;">
+                                    ${Math.ceil((h.distance / 35) * 60)} min
+                                </span>
+                            </div>
+                        </div>
+                    `))
+                    .addTo(map);
+
+                marker.hospitalData = h;
+                marker.index = idx;
+                hospitalMarkers.push(marker);
+
+                // Create list item
+                const item = document.createElement('div');
+                item.className = 'hospital-item';
+                item.dataset.index = idx;
+                item.innerHTML = `
+                    <div class="hospital-info">
+                        <div class="hospital-name">${h.name}</div>
+                        <div class="hospital-meta">
+                            <span class="hospital-distance">${h.distance.toFixed(1)} km</span>
+                            <span class="hospital-eta">ETA ${Math.ceil((h.distance / 35) * 60)} min</span>
+                        </div>
+                    </div>
+                    <span class="hospital-type">${h.type}</span>
+                `;
+
+                item.onclick = () => selectHospital(idx);
+                hospitalListDiv.appendChild(item);
+            });
+
+            selectedHospitalIndex = -1;
+            dispatchBtn.disabled = true;
+        }
+
+        function selectHospital(index) {
+            document.querySelectorAll('.hospital-item').forEach(el => el.classList.remove('selected'));
+
+            // Hide all hospital markers except the selected one
+            hospitalMarkers.forEach((m, idx) => {
+                const el = m.getElement();
+                el.classList.remove('selected');
+
+                if (idx === index) {
+                    // Show and highlight the selected hospital
+                    el.style.display = 'flex';
+                    el.classList.add('selected');
+                } else {
+                    // Hide all other hospitals
+                    el.style.display = 'none';
+                }
+            });
+
+            const marker = hospitalMarkers[index];
+            if (!marker) return;
+
+            const listItem = document.querySelector(`.hospital-item[data-index="${index}"]`);
+            if (listItem) listItem.classList.add('selected');
+
+            marker.getElement().classList.add('selected');
+            marker.togglePopup();
+
+            selectedHospitalIndex = index;
+            currentDestination = marker.hospitalData;
+
+            dispatchBtn.disabled = false;
+
+            destName.innerText = marker.hospitalData.name;
+            destAddr.innerText = marker.hospitalData.address;
+            dispatchCard.classList.add('active');
+
+            const distKm = marker.hospitalData.distance;
+            distanceDisplay.innerText = distKm.toFixed(1);
+            etaDisplay.innerText = Math.ceil(distKm / 35 * 60);
+
+            updateStatus("Hospital Selected");
+        }
+
+        // ---------- DISPATCH ROUTE ----------
+        async function triggerDispatch() {
+            if (selectedHospitalIndex === -1 || !userLocation) return;
+
+            const hospital = hospitalMarkers[selectedHospitalIndex].hospitalData;
+            if (!hospital) return;
+
+            navigationActive = true;
+            updateStatus("Calculating Route");
+            dispatchCard.classList.add('active');
+            nextTurnDisplay.style.display = 'flex';
+            nextTurnText.innerText = 'Finding best route...';
+
+            const start = [userLocation.lng, userLocation.lat];
+            const end = [hospital.lng, hospital.lat];
+
+            const url = `https://router.project-osrm.org/route/v1/driving/${start[0]},${start[1]};${end[0]},${end[1]}?overview=full&geometries=geojson&steps=true&annotations=true`;
+
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+
+                if (!data.routes || !data.routes.length) throw new Error('No route');
+
+                const route = data.routes[0];
+                currentRoute = route;
+
+                map.getSource('route').setData({
+                    type: 'Feature',
+                    geometry: route.geometry
+                });
+
+                const coords = route.geometry.coordinates;
+                const bounds = coords.reduce((b, c) => b.extend(c),
+                    new maplibregl.LngLatBounds(coords[0], coords[0]));
+
+                map.fitBounds(bounds, { padding: 100, duration: 2000 });
+
+                const distKm = (route.distance / 1000).toFixed(1);
+                const etaMin = Math.ceil(route.duration / 60);
+
+                distanceDisplay.innerText = distKm;
+                etaDisplay.innerText = etaMin;
+
+                if (route.legs && route.legs[0] && route.legs[0].steps.length > 0) {
+                    const step = route.legs[0].steps[0];
+                    let instruction = step.maneuver.modifier ?
+                        `Turn ${step.maneuver.modifier}` : 'Continue straight';
+                    nextTurnText.innerText = `${instruction} onto ${step.name || 'road'}`;
+                    nextTurnDistance.innerText = formatDistance(step.distance);
+                }
+
+                updateStatus("Route Ready");
+
+            } catch (e) {
+                console.error('Routing failed:', e);
+                nextTurnText.innerText = 'Route unavailable';
+                updateStatus("Route Error");
+            }
+        }
+
+        function updateProgress() {
+            if (!currentRoute || !userLocation || !currentDestination) return;
+
+            const remaining = getDistanceKm(
+                userLocation.lat, userLocation.lng,
+                currentDestination.lat, currentDestination.lng
+            );
+
+            const total = getDistanceKm(
+                currentRoute.geometry.coordinates[0][1],
+                currentRoute.geometry.coordinates[0][0],
+                currentDestination.lat, currentDestination.lng
+            );
+
+            let progress = ((total - remaining) / total) * 100;
+            if (progress > 100) progress = 100;
+
+            progressFill.style.width = `${Math.max(0, progress)}%`;
+
+            if (userLocation.speed > 0) {
+                const speedKmh = userLocation.speed * 3.6;
+                const etaMin = Math.ceil((remaining / speedKmh) * 60);
+                etaDisplay.innerText = etaMin;
+            }
+        }
+
+        // ---------- EVENT LISTENERS ----------
+        refreshGpsBtn.addEventListener('click', startRealGPS);
+        dispatchBtn.addEventListener('click', triggerDispatch);
+
+        rangeSelect.addEventListener('change', (e) => {
+            searchRange = parseInt(e.target.value);
+            hospitalSectionTitle.innerText = `Nearby Hospitals • ${searchRange}km`;
+            if (userLocation) searchNearbyHospitals();
+        });
+
+        // Initialize
+        window.onload = initMap;
+
+        window.onunload = () => {
+            if (watchId) navigator.geolocation.clearWatch(watchId);
+        };
+    </script>
+</body>
+
+</html>

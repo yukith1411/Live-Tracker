@@ -1,0 +1,17 @@
+{
+  "_comment": "Add verified hospital treatment capabilities here. Each entry matches a live OSM hospital by case-insensitive nameMatch substring. Set capabilities to true/false for: trauma, cardiac, burn, stroke, general.",
+  "hospitals": [
+    {
+      "nameMatch": "example multi-specialty hospital",
+      "verified": true,
+      "capabilities": {
+        "trauma": true,
+        "cardiac": true,
+        "burn": false,
+        "stroke": true,
+        "general": true
+      },
+      "notes": "Replace or duplicate this entry with verified local hospitals in your area."
+    }
+  ]
+}
